@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>All Products Warehouse Inventory</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,Helvetica,sans-serif;background:#fff0f5;font-size:14px;}
+input,select,button,textarea{font-family:Arial,Helvetica,sans-serif;}
+input:focus,select:focus{outline:2px solid #e8799a;outline-offset:1px;}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-thumb{background:#f4aabf;border-radius:3px;}
+::-webkit-scrollbar-track{background:#fff0f5;}
+#loader{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#e8799a,#c95c7a);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .4s;}
+#loader.hide{opacity:0;pointer-events:none;}
+.bounce{font-size:50px;animation:bn 1.2s ease-in-out infinite;}
+@keyframes bn{0%,100%{transform:translateY(0);}50%{transform:translateY(-14px);}}
+.bar{width:220px;height:4px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;}
+.bar-inner{height:100%;width:45%;background:linear-gradient(90deg,#e8a0c8,#f5c8e0);border-radius:99px;animation:sl 1.5s ease-in-out infinite;}
+@keyframes sl{0%{transform:translateX(-120%);}100%{transform:translateX(420%);}}
+.dots span{display:inline-block;width:8px;height:8px;background:rgba(255,255,255,.4);border-radius:50%;margin:0 3px;animation:dp 1.4s ease-in-out infinite;}
+.dots span:nth-child(2){animation-delay:.2s;}.dots span:nth-child(3){animation-delay:.4s;}
+@keyframes dp{0%,80%,100%{transform:scale(.7);opacity:.4;}40%{transform:scale(1.15);opacity:1;}}
+.stat-card{cursor:pointer;transition:transform .15s,box-shadow .15s;}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(160,60,120,.15);}
+.stat-card.active{box-shadow:0 0 0 3px #e8799a;}
+</style>
+</head>
+<body>
+<div id="loader">
+  <div class="bounce">&#128230;</div>
+  <div style="color:#fff0f5;font-size:22px;font-weight:700;font-family:Arial,sans-serif;">All Products Warehouse Inventory</div>
+  <div style="color:#fff0f5;font-size:15px;opacity:0.8;">Loading your inventory...</div>
+</div>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo, useRef, useCallback, useEffect } = React;
+
+/* ── DATA ──────────────────────────────────────────────────────── */
+const SEED_ITEMS = [{"id":"item_1","upc":"B0085K3MQG","asin":"","sku":"","name":"","location":"BIN 1","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_2","upc":"3605521932105","asin":"","sku":"","name":"","location":"BIN 1","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_3","upc":"3700647000544","asin":"","sku":"","name":"","location":"BIN 1","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_4","upc":"8437017668633","asin":"","sku":"","name":"","location":"BIN 1","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_5","upc":"6291108735923","asin":"","sku":"","name":"","location":"BIN 1","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_6","upc":"6291108736999","asin":"","sku":"","name":"","location":"BIN 1","qty":11,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_7","upc":"8434102000040","asin":"","sku":"","name":"","location":"BIN 1","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_8","upc":"309979674008","asin":"","sku":"","name":"","location":"BIN 1","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_9","upc":"8434102000026","asin":"","sku":"","name":"","location":"BIN 1","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_10","upc":"B07GJZBPJT","asin":"","sku":"","name":"","location":"BIN 1","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_11","upc":"6294015134032","asin":"","sku":"","name":"","location":"BIN 1","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_12","upc":"8055773544413","asin":"","sku":"","name":"","location":"BIN 1","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_13","upc":"7640112440269","asin":"","sku":"","name":"","location":"BIN 1","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_14","upc":"850062582019","asin":"","sku":"","name":"","location":"BIN 1","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_15","upc":"5060255960639","asin":"","sku":"","name":"","location":"BIN 1","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_16","upc":"B07QRSTXSD","asin":"","sku":"","name":"","location":"BIN 1","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_17","upc":"4011700744428","asin":"","sku":"","name":"","location":"BIN 1","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_18","upc":"4011700744459","asin":"","sku":"","name":"","location":"BIN 1","qty":5,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_19","upc":"5055810029821","asin":"","sku":"","name":"","location":"BIN 1","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_20","upc":"5060524510732","asin":"","sku":"","name":"","location":"BIN 1","qty":25,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_21","upc":"5060524510008","asin":"","sku":"","name":"","location":"BIN 1","qty":42,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_22","upc":"8437011481979","asin":"","sku":"","name":"","location":"BIN 2","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_23","upc":"8055773543539","asin":"","sku":"","name":"","location":"BIN 2","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_24","upc":"3473311980021","asin":"","sku":"","name":"","location":"BIN 2","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_25","upc":"679602197113","asin":"","sku":"","name":"","location":"BIN 2","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_26","upc":"3442182051000","asin":"","sku":"","name":"","location":"BIN 2","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_27","upc":"3528000020035","asin":"","sku":"","name":"","location":"BIN 2","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_28","upc":"3760016770409","asin":"","sku":"","name":"","location":"BIN 2","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_29","upc":"614514339046","asin":"","sku":"","name":"","location":"BIN 2","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_30","upc":"6291108732670","asin":"","sku":"","name":"","location":"BIN 2","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_31","upc":"3387952802010","asin":"","sku":"","name":"","location":"BIN 2","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_32","upc":"3610400000714","asin":"","sku":"","name":"","location":"BIN 2","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_33","upc":"B00NAWHNV4","asin":"","sku":"","name":"","location":"BIN 2","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_34","upc":"5055810014865","asin":"","sku":"","name":"","location":"BIN 2","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_35","upc":"3596936251533","asin":"","sku":"","name":"","location":"BIN 2","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_36","upc":"8051277318574","asin":"","sku":"","name":"","location":"BIN 2","qty":13,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_37","upc":"5055810030506","asin":"","sku":"","name":"","location":"BIN 2","qty":9,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_38","upc":"6290361911570","asin":"","sku":"","name":"","location":"BIN 2","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_39","upc":"5901832063261","asin":"","sku":"","name":"","location":"BIN 3","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_40","upc":"869276000110","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_41","upc":"850039142017","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_42","upc":"3430750528665","asin":"","sku":"","name":"","location":"BIN 3","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_43","upc":"3760016770270","asin":"","sku":"","name":"","location":"BIN 3","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_44","upc":"6293708009886","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_45","upc":"679602481151","asin":"","sku":"","name":"","location":"BIN 3","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_46","upc":"3700753001381","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_47","upc":"679602481120","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_48","upc":"B00VGTF09U","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_49","upc":"850050062097","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_50","upc":"6290361912478","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_51","upc":"6291107459240","asin":"","sku":"","name":"","location":"BIN 3","qty":10,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_52","upc":"8437020930130","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_53","upc":"8437020930093","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_54","upc":"860009248649","asin":"","sku":"","name":"","location":"BIN 3","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_55","upc":"3605522041486","asin":"","sku":"","name":"","location":"BIN 3","qty":29,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_56","upc":"850050062035","asin":"","sku":"","name":"Bharara 3 King","location":"BIN 3","qty":148,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_57","upc":"6290360378060","asin":"","sku":"","name":"","location":"BIN 3","qty":24,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_58","upc":"85715167507","asin":"","sku":"","name":"","location":"BIN 4","qty":58,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_59","upc":"B000VOPFIC","asin":"","sku":"","name":"","location":"BIN 4","qty":15,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_60","upc":"35017008145","asin":"","sku":"","name":"","location":"BIN 4","qty":12,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_61","upc":"3326240053925","asin":"","sku":"","name":"","location":"BIN 4","qty":21,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_62","upc":"3369180620529","asin":"","sku":"","name":"","location":"BIN 4","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_63","upc":"51131216808","asin":"","sku":"","name":"","location":"BIN 4","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_64","upc":"8436543924411","asin":"","sku":"","name":"","location":"BIN 4","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_65","upc":"8436543924145","asin":"","sku":"","name":"","location":"BIN 4","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_66","upc":"6290360590707","asin":"","sku":"","name":"","location":"BIN 4","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_67","upc":"799632426080","asin":"","sku":"","name":"","location":"BIN 4","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_68","upc":"3419020200586","asin":"","sku":"","name":"","location":"BIN 4","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_69","upc":"8683608070099","asin":"","sku":"","name":"","location":"BIN 4","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_70","upc":"LPNRRIT3710431","asin":"","sku":"","name":"","location":"BIN 4","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_71","upc":"8011003864348","asin":"","sku":"","name":"","location":"BIN 4","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_72","upc":"851035000059","asin":"","sku":"","name":"","location":"BIN 4","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_73","upc":"670367014264","asin":"","sku":"","name":"","location":"BIN 4","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_74","upc":"3614273556989","asin":"","sku":"","name":"","location":"BIN 4","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_75","upc":"5021320010505","asin":"","sku":"","name":"","location":"BIN 4","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_76","upc":"3360372060734","asin":"","sku":"","name":"","location":"BIN 4","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_77","upc":"3473311516008","asin":"","sku":"","name":"","location":"BIN 5","qty":13,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_78","upc":"717334267374","asin":"","sku":"","name":"","location":"BIN 5","qty":8,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_79","upc":"717334250444","asin":"","sku":"","name":"","location":"BIN 5","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_80","upc":"3473311840035","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_81","upc":"3375699999","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_82","upc":"717334203600","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_83","upc":"3473311805669","asin":"","sku":"","name":"","location":"BIN 5","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_84","upc":"3473311809148","asin":"","sku":"","name":"","location":"BIN 5","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_85","upc":"3473311875228","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_86","upc":"B09MZ8DKX4","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_87","upc":"B09MZ82V4B","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_88","upc":"3473311809018","asin":"","sku":"","name":"","location":"BIN 5","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_89","upc":"3473311615237","asin":"","sku":"","name":"","location":"BIN 5","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_90","upc":"3473311615244","asin":"","sku":"","name":"","location":"BIN 5","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_91","upc":"B0BKLV352F","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_92","upc":"5017101009356","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_93","upc":"717334169333","asin":"","sku":"","name":"","location":"BIN 5","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_94","upc":"8436024753622","asin":"","sku":"","name":"","location":"BIN 5","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_95","upc":"717334242289","asin":"","sku":"","name":"","location":"BIN 5","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_96","upc":"3473311874542","asin":"","sku":"","name":"","location":"BIN 5","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_97","upc":"3473311866165","asin":"","sku":"","name":"","location":"BIN 5","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_98","upc":"3473311874528","asin":"","sku":"","name":"","location":"BIN 5","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_99","upc":"4260180218015","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_100","upc":"3473311870193","asin":"","sku":"","name":"","location":"BIN 5","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_101","upc":"B00U09F4OI","asin":"","sku":"","name":"","location":"BIN 5","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_102","upc":"773602119349","asin":"","sku":"","name":"","location":"BIN 5","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_103","upc":"773602572502","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_104","upc":"773602008711","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_105","upc":"641628601332","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_106","upc":"7618900911895","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_107","upc":"773602579976","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_108","upc":"717489291057","asin":"","sku":"","name":"","location":"BIN 5","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_109","upc":"717489238090","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_110","upc":"773602610686","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_111","upc":"773602411436","asin":"","sku":"","name":"","location":"BIN 5","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_112","upc":"717489238106","asin":"","sku":"","name":"","location":"BIN 5","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_113","upc":"717489238052","asin":"","sku":"","name":"","location":"BIN 5","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_114","upc":"773602434374","asin":"","sku":"","name":"","location":"BIN 5","qty":5,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_115","upc":"773602430017","asin":"","sku":"","name":"","location":"BIN 5","qty":7,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_116","upc":"773602965656","asin":"","sku":"","name":"","location":"BIN 5","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_117","upc":"893565001427","asin":"","sku":"","name":"","location":"BIN 5","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_118","upc":"810292014889","asin":"","sku":"","name":"","location":"BIN 5","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_119","upc":"3375689999","asin":"","sku":"","name":"","location":"BIN 5","qty":12,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_120","upc":"717334257771","asin":"","sku":"","name":"","location":"BIN 5","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_121","upc":"844061000612","asin":"","sku":"","name":"","location":"BIN 6","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_122","upc":"713079908015","asin":"","sku":"","name":"","location":"BIN 6","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_123","upc":"810292011734","asin":"","sku":"","name":"","location":"BIN 6","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_124","upc":"4850979999","asin":"","sku":"","name":"","location":"BIN 6","qty":25,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_125","upc":"633911767450","asin":"","sku":"","name":"","location":"BIN 6","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_126","upc":"819677027568","asin":"","sku":"","name":"","location":"BIN 6","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_127","upc":"717334267251","asin":"","sku":"","name":"","location":"BIN 6","qty":9,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_128","upc":"2623079999","asin":"","sku":"","name":"","location":"BIN 6","qty":7,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_129","upc":"636581158429","asin":"","sku":"","name":"","location":"BIN 6","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_130","upc":"615908433463","asin":"","sku":"","name":"","location":"BIN 6","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_131","upc":"717334242258","asin":"","sku":"","name":"","location":"BIN 6","qty":51,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_132","upc":"X002FWQCQD","asin":"","sku":"","name":"","location":"BIN 6","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_133","upc":"810292014667","asin":"","sku":"","name":"","location":"BIN 6","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_134","upc":"X002VY499R","asin":"","sku":"","name":"","location":"BIN 6","qty":9,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_135","upc":"810292011741","asin":"","sku":"","name":"","location":"BIN 6","qty":70,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_136","upc":"685457056826","asin":"","sku":"","name":"","location":"BIN 7","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_137","upc":"686162764419","asin":"","sku":"","name":"","location":"BIN 7","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_138","upc":"685457099694","asin":"","sku":"","name":"","location":"BIN 7","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_139","upc":"699618775297","asin":"","sku":"","name":"","location":"BIN 7","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_140","upc":"685457071812","asin":"","sku":"","name":"","location":"BIN 7","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_141","upc":"686162765348","asin":"","sku":"","name":"","location":"BIN 7","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_142","upc":"685457025402","asin":"","sku":"","name":"","location":"BIN 7","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_143","upc":"616983238431","asin":"","sku":"","name":"","location":"BIN 7","qty":10,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_144","upc":"685457058332","asin":"","sku":"","name":"","location":"BIN 7","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_145","upc":"686162763375","asin":"","sku":"","name":"","location":"BIN 7","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_146","upc":"686162762651","asin":"","sku":"","name":"","location":"BIN 7","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_147","upc":"686162764372","asin":"","sku":"","name":"","location":"BIN 7","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_148","upc":"685457079405","asin":"","sku":"","name":"","location":"BIN 7","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_149","upc":"686162763368","asin":"","sku":"","name":"","location":"BIN 7","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_150","upc":"685457063497","asin":"","sku":"","name":"","location":"BIN 7","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_151","upc":"685457094910","asin":"","sku":"","name":"","location":"BIN 7","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_152","upc":"699618774528","asin":"","sku":"","name":"","location":"BIN 7","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_153","upc":"685457007316","asin":"","sku":"","name":"","location":"BIN 7","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_154","upc":"685457055386","asin":"","sku":"","name":"","location":"BIN 7","qty":12,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_155","upc":"686162764891","asin":"","sku":"","name":"","location":"BIN 7","qty":8,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_156","upc":"849398058466","asin":"","sku":"","name":"","location":"BIN 8","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_157","upc":"849398055717","asin":"","sku":"","name":"","location":"BIN 8","qty":8,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_158","upc":"849398052365","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_159","upc":"849398058916","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_160","upc":"849398054178","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_161","upc":"849398054659","asin":"","sku":"","name":"","location":"BIN 8","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_162","upc":"849398058954","asin":"","sku":"","name":"","location":"BIN 8","qty":5,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_163","upc":"810027494214","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_164","upc":"819725029124","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_165","upc":"810087062705","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_166","upc":"90159155737","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_167","upc":"849398052334","asin":"","sku":"","name":"","location":"BIN 8","qty":5,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_168","upc":"90159155638","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_169","upc":"849398064511","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_170","upc":"849398054680","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_171","upc":"B0B4MFG4KW","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_172","upc":"761683943908","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_173","upc":"674110760859","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_174","upc":"849398066690","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_175","upc":"849398058411","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_176","upc":"849398058077","asin":"","sku":"","name":"","location":"BIN 8","qty":8,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_177","upc":"90159155676","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_178","upc":"810087062903","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_179","upc":"849398058008","asin":"","sku":"","name":"","location":"BIN 8","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_180","upc":"849398052303","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_181","upc":"849398058060","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_182","upc":"849398058039","asin":"","sku":"","name":"","location":"BIN 8","qty":5,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_183","upc":"849398060384","asin":"","sku":"","name":"","location":"BIN 8","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_184","upc":"849398060759","asin":"","sku":"","name":"","location":"BIN 8","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_185","upc":"849398064542","asin":"","sku":"","name":"","location":"BIN 8","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_186","upc":"810152140000","asin":"","sku":"","name":"","location":"BIN 8","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_187","upc":"849398054284","asin":"","sku":"","name":"","location":"BIN 8","qty":18,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_188","upc":"742305184251","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_189","upc":"661732734122","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_190","upc":"929990551944","asin":"","sku":"","name":"","location":"BIN 9","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_191","upc":"929990553634","asin":"","sku":"","name":"","location":"BIN 9","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_192","upc":"92999553483","asin":"","sku":"","name":"","location":"BIN 9","qty":7,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_193","upc":"92999555661","asin":"","sku":"","name":"","location":"BIN 9","qty":17,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_194","upc":"810092448402","asin":"","sku":"","name":"","location":"BIN 9","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_195","upc":"929990553962","asin":"","sku":"","name":"","location":"BIN 9","qty":8,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_196","upc":"783724803552","asin":"","sku":"","name":"","location":"BIN 9","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_197","upc":"783724803361","asin":"","sku":"","name":"","location":"BIN 9","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_198","upc":"810092444008","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_199","upc":"93577321135","asin":"","sku":"","name":"","location":"BIN 9","qty":18,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_200","upc":"929990551463","asin":"","sku":"","name":"","location":"BIN 9","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_201","upc":"783724803569","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_202","upc":"92999555654","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_203","upc":"929990551630","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_204","upc":"4897000277589","asin":"","sku":"","name":"","location":"BIN 9","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_205","upc":"810087067120","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_206","upc":"811469010017","asin":"","sku":"","name":"","location":"BIN 9","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_207","upc":"810152145630","asin":"","sku":"","name":"","location":"BIN 9","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_208","upc":"810087063733","asin":"","sku":"","name":"","location":"BIN 9","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_209","upc":"811469013018","asin":"","sku":"","name":"","location":"BIN 9","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_210","upc":"810087063559","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_211","upc":"4893993363131","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_212","upc":"810087067281","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_213","upc":"5055530136304","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_214","upc":"4893993015382","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_215","upc":"4897069499328","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_216","upc":"810027497901","asin":"","sku":"","name":"","location":"BIN 9","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_217","upc":"810027497833","asin":"","sku":"","name":"","location":"BIN 9","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_218","upc":"93577320930","asin":"","sku":"","name":"","location":"BIN 9","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_219","upc":"93577102833","asin":"","sku":"","name":"","location":"BIN 10","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_220","upc":"849398066867","asin":"","sku":"","name":"","location":"BIN 10","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_221","upc":"849398056042","asin":"","sku":"","name":"","location":"BIN 10","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_222","upc":"93577583038","asin":"","sku":"","name":"","location":"BIN 10","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_223","upc":"4897069497447","asin":"","sku":"","name":"","location":"BIN 10","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_224","upc":"93577583939","asin":"","sku":"","name":"","location":"BIN 10","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_225","upc":"90159068143","asin":"","sku":"","name":"","location":"BIN 10","qty":7,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_226","upc":"836507003950","asin":"","sku":"","name":"","location":"BIN 10","qty":5,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_227","upc":"686162765119","asin":"","sku":"","name":"","location":"BIN 10","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_228","upc":"686162765003","asin":"","sku":"","name":"","location":"BIN 10","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_229","upc":"686162764990","asin":"","sku":"","name":"","location":"BIN 10","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_230","upc":"849398020258","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_231","upc":"89195631107","asin":"","sku":"","name":"","location":"BIN 11","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_232","upc":"89195635013","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_233","upc":"89195635075","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_234","upc":"811469010505","asin":"","sku":"","name":"","location":"BIN 11","qty":5,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_235","upc":"783724612819","asin":"","sku":"","name":"","location":"BIN 11","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_236","upc":"89195631732","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_237","upc":"90159329022","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_238","upc":"90159067528","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_239","upc":"661732935215","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_240","upc":"849398053058","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_241","upc":"90159070320","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_242","upc":"812982023133","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_243","upc":"622988180248","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_244","upc":"849398053027","asin":"","sku":"","name":"","location":"BIN 11","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_245","upc":"849398060810","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_246","upc":"811469016026","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_247","upc":"93577159134","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_248","upc":"661732795352","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_249","upc":"4893993280292","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_250","upc":"849398000328","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_251","upc":"849398072875","asin":"","sku":"","name":"","location":"BIN 11","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_252","upc":"661732793525","asin":"","sku":"","name":"","location":"BIN 11","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_253","upc":"763116420185","asin":"","sku":"","name":"","location":"BIN 12","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_254","upc":"763116422608","asin":"","sku":"","name":"","location":"BIN 12","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_255","upc":"763116212469","asin":"","sku":"","name":"","location":"BIN 12","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_256","upc":"763116419387","asin":"","sku":"","name":"","location":"BIN 12","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_257","upc":"93577257939","asin":"","sku":"","name":"","location":"BIN 12","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_258","upc":"763116210540","asin":"","sku":"","name":"","location":"BIN 12","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_259","upc":"5055286628412","asin":"","sku":"","name":"","location":"BIN 12","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_260","upc":"761683943236","asin":"","sku":"","name":"","location":"BIN 12","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_261","upc":"30519143707","asin":"","sku":"","name":"","location":"BIN 12","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_262","upc":"686162765522","asin":"","sku":"","name":"","location":"BIN 12","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_263","upc":"763116501143","asin":"","sku":"","name":"","location":"BIN 12","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_264","upc":"763116421496","asin":"","sku":"","name":"","location":"BIN 12","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_265","upc":"661732798315","asin":"","sku":"","name":"","location":"BIN 13","qty":5,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_266","upc":"849398051412","asin":"","sku":"","name":"","location":"BIN 13","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_267","upc":"885561060348","asin":"","sku":"","name":"","location":"BIN 13","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_268","upc":"636676204833","asin":"","sku":"","name":"","location":"BIN 13","qty":32,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_269","upc":"781714245122","asin":"","sku":"","name":"","location":"BIN 14","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_270","upc":"90159063230","asin":"","sku":"","name":"","location":"BIN 14","qty":13,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_271","upc":"4897069491049","asin":"","sku":"","name":"","location":"BIN 14","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_272","upc":"X003RSAQ89","asin":"","sku":"","name":"","location":"BIN 15","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_273","upc":"786142121246","asin":"","sku":"","name":"","location":"BIN 15","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_274","upc":"672057273012","asin":"","sku":"","name":"","location":"BIN 15","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_275","upc":"856099004715","asin":"","sku":"","name":"","location":"BIN 15","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_276","upc":"766478035004","asin":"","sku":"","name":"","location":"BIN 15","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_277","upc":"786142100296","asin":"","sku":"","name":"","location":"BIN 15","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_278","upc":"702755015901","asin":"","sku":"","name":"","location":"BIN 15","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_279","upc":"B002IZBOFA","asin":"","sku":"","name":"","location":"BIN 15","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_280","upc":"X003DYBXV1","asin":"","sku":"","name":"","location":"BIN 16","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_281","upc":"850043635437","asin":"","sku":"","name":"","location":"BIN 16","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_282","upc":"857515002063","asin":"","sku":"","name":"","location":"BIN 16","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_283","upc":"72604020588","asin":"","sku":"","name":"","location":"BIN 16","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_284","upc":"850043635376","asin":"","sku":"","name":"","location":"BIN 16","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_285","upc":"850013380046","asin":"","sku":"","name":"","location":"BIN 16","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_286","upc":"817342024676","asin":"","sku":"","name":"","location":"BIN 16","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_287","upc":"850043635390","asin":"","sku":"","name":"","location":"BIN 16","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_288","upc":"B0D7VFDZKN","asin":"","sku":"","name":"","location":"BOX 17 (1)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_289","upc":"797035684595","asin":"","sku":"","name":"","location":"BOX 17 (1)","qty":61,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_290","upc":"816161020135","asin":"","sku":"","name":"","location":"BOX 17 (1)","qty":10,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_291","upc":"816161020319","asin":"","sku":"","name":"","location":"BOX 17 (1)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_292","upc":"730412000533","asin":"","sku":"","name":"","location":"BOX 17 (1)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_293","upc":"840815145202","asin":"","sku":"","name":"","location":"BOX 17 (1)","qty":45,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_294","upc":"857253008358","asin":"","sku":"","name":"","location":"BOX 17 (2)","qty":11,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_295","upc":"849954025901","asin":"","sku":"","name":"","location":"BOX 17 (2)","qty":5,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_296","upc":"841812101994","asin":"","sku":"","name":"","location":"BOX 17 (2)","qty":8,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_297","upc":"814640025763","asin":"","sku":"","name":"","location":"BOX 17 (2)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_298","upc":"730412201879","asin":"","sku":"","name":"","location":"BOX 17 (2)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_299","upc":"711841794071","asin":"","sku":"","name":"","location":"BOX 17 (2)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_300","upc":"841812101826","asin":"","sku":"","name":"","location":"BOX 17 (2)","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_301","upc":"BFGWOM1536V/12V","asin":"","sku":"","name":"","location":"BOX 17 (2)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_302","upc":"B00LMS0RF2","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":10,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_303","upc":"794712615224","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_304","upc":"B0D7VMJJ4J","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_305","upc":"813157019302","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_306","upc":"955727100536","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_307","upc":"849954038291","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_308","upc":"B0D7VJ5QW7","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_309","upc":"LPNPMBN0781400","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_310","upc":"849954039328","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_311","upc":"'812308020242","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":12,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_312","upc":"'841812101994","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_313","upc":"812308026671","asin":"","sku":"","name":"","location":"BOX 17 (3)","qty":28,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_314","upc":"193858310305","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_315","upc":"193858308937","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_316","upc":"850007014353","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_317","upc":"811256020380","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_318","upc":"814002022553","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_319","upc":"810099433685","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_320","upc":"816161025482","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_321","upc":"850007014797","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_322","upc":"811256020342","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_323","upc":"850007014742","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_324","upc":"191107159477","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_325","upc":"850007014735","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_326","upc":"850007014957","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_327","upc":"850021501136","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_328","upc":"781602202091","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_329","upc":"B0BZGR28JZ","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_330","upc":"Dsy3HZY9RRMA","asin":"","sku":"","name":"","location":"BOX 17 (4)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_331","upc":"632850631457","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_332","upc":"693006001616","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_333","upc":"666285328408","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_334","upc":"B0000AXUTN","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_335","upc":"B0D7VFP6TP","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_336","upc":"5060114798786","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_337","upc":"601557940148","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":11,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_338","upc":"850036188001","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_339","upc":"632850354073","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_340","upc":"628309286118","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_341","upc":"743683328961","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_342","upc":"812102034148","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_343","upc":"708747545555","asin":"","sku":"","name":"","location":"BOX 18 (1)","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_344","upc":"26509077657","asin":"","sku":"","name":"","location":"BOX 19","qty":32,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_345","upc":"26509077633","asin":"","sku":"","name":"","location":"BOX 19","qty":13,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_346","upc":"26509077671","asin":"","sku":"","name":"","location":"BOX 19","qty":26,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_347","upc":"26509077701","asin":"","sku":"","name":"","location":"BOX 19","qty":28,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_348","upc":"26509077060","asin":"","sku":"","name":"","location":"BOX 19","qty":32,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_349","upc":"26509077695","asin":"","sku":"","name":"","location":"BOX 19","qty":9,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_350","upc":"768296009731","asin":"","sku":"","name":"","location":"BOX 20","qty":7,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_351","upc":"8057090079593","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_352","upc":"768296003517","asin":"","sku":"","name":"","location":"BOX 20","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_353","upc":"B01N2B8H0H","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_354","upc":"x0038j7ic9","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_355","upc":"768296005542","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_356","upc":"768296005535","asin":"","sku":"","name":"","location":"BOX 20","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_357","upc":"781602202213","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_358","upc":"5051803007302","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_359","upc":"768296000110","asin":"","sku":"","name":"","location":"BOX 20","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_360","upc":"B000KKCWB0","asin":"","sku":"","name":"","location":"BOX 20","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_361","upc":"725060623302","asin":"","sku":"","name":"","location":"BOX 20","qty":4,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_362","upc":"784703102239","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_363","upc":"672975210526","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_364","upc":"41604919732","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_365","upc":"52762130037","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_366","upc":"x002ofbwur","asin":"","sku":"","name":"","location":"BOX 20","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_367","upc":"768296000233","asin":"","sku":"","name":"","location":"BOX 20","qty":6,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_368","upc":"768296001490","asin":"","sku":"","name":"","location":"BOX 20","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_369","upc":"786142413433","asin":"","sku":"","name":"","location":"BOX 20","qty":5,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_370","upc":"768296004873","asin":"","sku":"","name":"","location":"BOX 20","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_371","upc":"616943731712","asin":"","sku":"","name":"","location":"BOX 21","qty":37,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_372","upc":"616943731385","asin":"","sku":"","name":"","location":"BOX 21","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_373","upc":"616943735253","asin":"","sku":"","name":"","location":"BOX 21","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_374","upc":"LPNO261071778","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_375","upc":"886144495618","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_376","upc":"652480200656","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_377","upc":"652480200564","asin":"","sku":"","name":"","location":"BOX 21","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_378","upc":"B0013O0J5S","asin":"","sku":"","name":"","location":"BOX 21","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_379","upc":"652480207150","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_380","upc":"1069519","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_381","upc":"LPNPMBV8637702","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_382","upc":"5035088210534","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_383","upc":"29402032860","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_384","upc":"9011800248104","asin":"","sku":"","name":"","location":"BOX 21","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_385","upc":"817382011018","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_386","upc":"725060601522","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_387","upc":"LPNPMBM2334379","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_388","upc":"725060624118","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_389","upc":"725060626129","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_390","upc":"B0C48DNWD9","asin":"","sku":"","name":"","location":"BOX 21","qty":2,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_391","upc":"648701510000","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_392","upc":"LPNNG42W22D1Y","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_393","upc":"797053000711","asin":"","sku":"","name":"","location":"BOX 21","qty":3,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_394","upc":"96811592605","asin":"","sku":"","name":"","location":"BOX 21","qty":9,"supplier":"Vendor","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_395","upc":"X0030YZZJF","asin":"","sku":"","name":"","location":"BOX 21","qty":1,"supplier":"Vendor","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_396","upc":"810063710521","asin":"","sku":"2404070","name":"Soda Prebtc Doc Pop 4Pk - 48FO","location":"Kehe","qty":127,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_397","upc":"860004687320","asin":"","sku":"389400","name":"Salsa Molcajete - 16OZ","location":"Kehe","qty":1,"supplier":"Kehe","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_398","upc":"854410004963","asin":"","sku":"2205977","name":"Duke Cannon Soap Bar Bourbon","location":"Kehe","qty":480,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_399","upc":"850044112098","asin":"","sku":"2309020","name":"Cereal Blueberry Muffin - 8OZ","location":"Kehe","qty":121,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_400","upc":"850023599476","asin":"","sku":"2304902","name":"Parmesan Grated Shakr Pb - 3OZ","location":"Kehe","qty":0,"supplier":"Kehe","status":"sold_out","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_401","upc":"844911008188","asin":"","sku":"2208941","name":"Joyride Gummies Sour Fruit Zero","location":"Kehe","qty":10,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_402","upc":"850013802326","asin":"","sku":"2302119","name":"Cleaner Mltprp Bthrm Euc - 16.9FO","location":"Kehe","qty":4,"supplier":"Kehe","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_403","upc":"850019968019","asin":"","sku":"378468","name":"Mustard German Hot Mug - 8.99OZ","location":"Kehe","qty":0,"supplier":"Kehe","status":"sold_out","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_404","upc":"730201025518","asin":"","sku":"316375","name":"Spice New Nature Sprinkle - 10LB","location":"Kehe","qty":10,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_405","upc":"70292215666","asin":"","sku":"2203201","name":"Better Than Gravy Gravy Roasted Chicken","location":"Kehe","qty":12,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_406","upc":"794504329667","asin":"","sku":"125053","name":"Dessert Jell Lemon Alntrl - 3OZ","location":"Kehe","qty":12,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_407","upc":"850044060955","asin":"","sku":"2314962","name":"Cleaner Universal Rise - 20FO","location":"Kehe","qty":6,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_408","upc":"856930006625","asin":"","sku":"397609","name":"Murphys Naturals Wipe Repellent Mosquito","location":"Kehe","qty":18,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_409","upc":"840229300501","asin":"","sku":"2301485","name":"Bar Churro Puff - 1.41OZ","location":"Kehe","qty":149,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_410","upc":"78883220174","asin":"","sku":"393128","name":"Beans Pinto Refried Pouch - 15.2OZ","location":"Kehe","qty":184,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_411","upc":"718604978693","asin":"","sku":"2302318","name":"Bites Bscotti Lmncllo - 4.8OZ","location":"Kehe","qty":6,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_412","upc":"856885200857","asin":"","sku":"258576","name":"Hand Wash Lemon Verbena - 8OZ","location":"Kehe","qty":46,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_413","upc":"97923543301","asin":"","sku":"292606","name":"Date Medjool Whole - 1LB","location":"Kehe","qty":936,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_414","upc":"856885200185","asin":"","sku":"258568","name":"Soap Bar Blomng Jasmine - 6OZ","location":"Kehe","qty":84,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_415","upc":"856885200383","asin":"","sku":"258570","name":"Soap Bar Lush Gardenia - 6OZ","location":"Kehe","qty":15,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_416","upc":"850001791311","asin":"","sku":"393709","name":"Lime Squeeze Organic - 4FO","location":"Kehe","qty":24,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_417","upc":"856885200147","asin":"","sku":"258563","name":"Soap Bar Wild Rose - 6OZ","location":"Kehe","qty":2,"supplier":"Kehe","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_418","upc":"76132112010","asin":"","sku":"741430","name":"Wine Cooking Mirin Swt - 10OZ","location":"Kehe","qty":0,"supplier":"Kehe","status":"sold_out","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_419","upc":"812281010346","asin":"","sku":"103056","name":"Soap Bar Grpfrt Guava - 7OZ","location":"Kehe","qty":14,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_420","upc":"893455000080","asin":"","sku":"151659","name":"Soap Bar Dead Sea Salt - 7OZ","location":"Kehe","qty":26,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_421","upc":"893455000332","asin":"","sku":"1318377","name":"Soap Bar Shea Butter - 7OZ","location":"Kehe","qty":9,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_422","upc":"893455000035","asin":"","sku":"151664","name":"Soap Bar Vanilla Oatmeal - 7OZ","location":"Kehe","qty":23,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_423","upc":"856885200819","asin":"","sku":"258572","name":"Hand Wash Lavender Fields - 8OZ","location":"Kehe","qty":34,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_424","upc":"854880002445","asin":"","sku":"258441","name":"Rice Mexican - 8OZ","location":"Kehe","qty":14,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_425","upc":"70577000406","asin":"","sku":"786202","name":"Kasha Coarse - 13OZ","location":"Kehe","qty":126,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_426","upc":"755795252638","asin":"","sku":"407183","name":"Seasoning Pot Roast - 1.1OZ","location":"Kehe","qty":9,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_427","upc":"810063710019","asin":"","sku":"","name":"Poppi Soda Strawberry Lemonade","location":"Kehe","qty":6,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_428","upc":"851817007917","asin":"","sku":"","name":"Birchwood Breeze Dr Squatch Men's Natural Soap","location":"Kehe","qty":265,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_429","upc":"40850032408002","asin":"","sku":"399297","name":"Energy Patch Brand","location":"Kehe","qty":17,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_430","upc":"40232380167","asin":"","sku":"309007","name":"Chest Rub","location":"Kehe","qty":53,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_431","upc":"855102007897","asin":"","sku":"2208582","name":"Cliganic Drop of Weightless Mosture Argan Oil","location":"Kehe","qty":29,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_432","upc":"810057560453","asin":"","sku":"2208585","name":"Cliganic Vitamin E Oil HUILE DE","location":"Kehe","qty":34,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_433","upc":"855102007033","asin":"","sku":"2206629","name":"Cliganic Drop of Balancing Hydration JOJOBA OIL","location":"Kehe","qty":22,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_434","upc":"859220001461","asin":"","sku":"399143","name":"Miss Jessie's PSC","location":"Kehe","qty":1380,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_435","upc":"859220001553","asin":"","sku":"399146","name":"Styling Curls Jelly Soft - 8.5OZ","location":"Kehe","qty":474,"supplier":"Kehe","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_436","upc":"850051043125","asin":"","sku":"","name":"Levante Intense","location":"Mtz","qty":11,"supplier":"Mtz","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_437","upc":"8011003838066","asin":"","sku":"","name":"Moschino","location":"Mtz","qty":2,"supplier":"Mtz","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_438","upc":"850050062400","asin":"","sku":"","name":"Bharara 3 Elegance","location":"Mtz","qty":8,"supplier":"Mtz","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_439","upc":"6294015182521","asin":"","sku":"","name":"Hamidi Addicted Divine Red","location":"Mtz","qty":10,"supplier":"Mtz","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_440","upc":"860007615146","asin":"","sku":"15510","name":"Bask & Lather Hydrating mist","location":"Ultra","qty":70,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_441","upc":"73930030904","asin":"","sku":"39818","name":"GiGi Simply Wax Strips","location":"Ultra","qty":28,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_442","upc":"73930031000","asin":"","sku":"39737","name":"GiGi Facial Honey Wax","location":"Ultra","qty":24,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_443","upc":"73930034002","asin":"","sku":"81334","name":"GiGi Tea Tree Infused Creme Wax","location":"Ultra","qty":14,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_444","upc":"73930034704","asin":"","sku":"39922","name":"GiGi No Sting Wax","location":"Ultra","qty":5,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_445","upc":"810726030041","asin":"","sku":"14623","name":"Garlic Mask Cream Masque","location":"Ultra","qty":30,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_446","upc":"10661157101216","asin":"","sku":"90736","name":"Adore Semi H/C Jet Black","location":"Ultra","qty":72,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_447","upc":"649010403090","asin":"","sku":"20034","name":"Mega long Extreme Reconstructor","location":"Ultra","qty":11,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_448","upc":"833379001145","asin":"","sku":"40290","name":"Callus aways","location":"Ultra","qty":34,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_449","upc":"74369039661","asin":"","sku":"12398","name":"Lusti Argan Oil 5 in 1 conditioner","location":"Ultra","qty":8,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_450","upc":"866495000259","asin":"","sku":"79204","name":"Rucker Roots Anti-Frizz Silkening Growth Sreum","location":"Ultra","qty":18,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_451","upc":"851557003156","asin":"","sku":"29207","name":"Camille Rose Fresh Curl Revitalizing Hair Smoother Avocado & Castor Oil","location":"Ultra","qty":4,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_452","upc":"850049753012","asin":"","sku":"65602","name":"Afro Unicorn Magical Tresses Detangling Shampoo","location":"Ultra","qty":96,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_453","upc":"87063700502","asin":"","sku":"30218","name":"Hair Flair Long & Narrow Corkscrew Curlformers for long hair","location":"Ultra","qty":5,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_454","upc":"860006856762","asin":"","sku":"29307","name":"Camille Rose Mint Conditioner Nourishing Braiding Gel","location":"Ultra","qty":2,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_455","upc":"850017108004","asin":"","sku":"43208","name":"Hicks Edges Styling Cream","location":"Ultra","qty":5,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_456","upc":"851557003149","asin":"","sku":"29204","name":"Camille Rose Curl Maker Marshmallow & Agave Leaf Extract","location":"Ultra","qty":2,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_457","upc":"76559100350","asin":"","sku":"23214","name":"Eden Bodyworks Peppermint Tea Tree Hair Oil","location":"Ultra","qty":3,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_458","upc":"810726030218","asin":"","sku":"14665","name":"Ego Italy Curative Ego Fresca Energizing Lotion","location":"Ultra","qty":6,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_459","upc":"649010751702","asin":"","sku":"20005","name":"Doo Gro Tingling Shampoo","location":"Ultra","qty":4,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_460","upc":"68582982729","asin":"","sku":"48504","name":"Bonfi Natural Oil-Free Wig Shine","location":"Ultra","qty":36,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_461","upc":"746092445298","asin":"","sku":"40811","name":"Dr Girls Rice Water Loc & Twists Braiding Conditioning Gel Boitin & Castor Oil","location":"Ultra","qty":22,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_462","upc":"649010751900","asin":"","sku":"20010","name":"DOO GRO Stimulating Hair Oil","location":"Ultra","qty":24,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_463","upc":"219016751","asin":"","sku":"96755","name":"Hair Chemist Sleek Anti-Humidity Shine Coat","location":"Ultra","qty":22,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_464","upc":"860003994603","asin":"","sku":"29278","name":"Camille Rose Tangle-Less Texture Hair Brush","location":"Ultra","qty":0,"supplier":"Ultra","status":"sold_out","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_465","upc":"20686024091","asin":"","sku":"27157","name":"Eboline Hair Food","location":"Ultra","qty":38,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_466","upc":"64901075153","asin":"","sku":"20040","name":"DOO GRO Medicated Hair Vitalizer Anti-Dans-druff Formule","location":"Ultra","qty":11,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_467","upc":"649010751603","asin":"","sku":"20001","name":"DOO GRO Hair Vitalizer Extra Light Original Formula With A & E","location":"Ultra","qty":58,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_468","upc":"850035582794","asin":"","sku":"64334","name":"Mielle Rosemary Mint Scale & Hair Stengthening Oil","location":"Ultra","qty":12,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_469","upc":"608374889148","asin":"","sku":"70303","name":"Peruvian White Curl Defining Cream","location":"Ultra","qty":6,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_470","upc":"21959060280","asin":"","sku":"96756","name":"Hair Chemist Sleek Anti-Humidity Shampoo","location":"Ultra","qty":22,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_471","upc":"649010751368","asin":"","sku":"20018","name":"DOO GRO Mega Thick Hair Lotion","location":"Ultra","qty":1,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_472","upc":"649010751917","asin":"","sku":"20017","name":"DOO GRO Anti Itch Hair Oil","location":"Ultra","qty":8,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_473","upc":"649010751344","asin":"","sku":"20019","name":"DOO GRO Triple Strenght Hair Lotion","location":"Ultra","qty":12,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_474","upc":"649010751122","asin":"","sku":"20028","name":"DOO GRO Mega Thick Leave-in Strengthener","location":"Ultra","qty":11,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_475","upc":"850063110006","asin":"","sku":"77006","name":"Batana Oil Leave in Conditioner","location":"Ultra","qty":9,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_476","upc":"790933101010","asin":"","sku":"39964","name":"Germa Alumbre en Polvo Alum Powder","location":"Ultra","qty":22,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_477","upc":"866495000280","asin":"","sku":"79201","name":"Rucker Roots Smoothing Sulfate-Free Shampoo","location":"Ultra","qty":30,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_478","upc":"860006856571","asin":"","sku":"29281","name":"Camille Rose RoseMary Oil Strengthening Leave-In Conditioner","location":"Ultra","qty":4,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_479","upc":"21959910066","asin":"","sku":"39964","name":"Arlo's Beard Oil with Coconut Oil","location":"Ultra","qty":22,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_480","upc":"21959910196","asin":"","sku":"96556","name":"Arlo's Beard Oil with Vitamin E","location":"Ultra","qty":24,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_481","upc":"815680004824","asin":"","sku":"13471","name":"Fro Babies Hair Honey Bubbles Moisturizing Shampoo","location":"Ultra","qty":5,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_482","upc":"860006856588","asin":"","sku":"29282","name":"Camille Rose Strengthening Hair & Scalp Cleanser","location":"Ultra","qty":2,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_483","upc":"850035582299","asin":"","sku":"64350","name":"Mielle Pomegranate & Honey Blend Air Dry Styler Gel","location":"Ultra","qty":108,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_484","upc":"705372001265","asin":"","sku":"27441","name":"Annie International  Annie Bone Tail Comb","location":"Ultra","qty":111,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_485","upc":"894113002101","asin":"","sku":"34818","name":"Curl Junkie Hibicus & Banana Honey Butta Leave In Conditioner","location":"Ultra","qty":10,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_486","upc":"860006856885","asin":"","sku":"29309","name":"Camille Rose Curl Love Moisturizing Shampoo","location":"Ultra","qty":1,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_487","upc":"8691541001094","asin":"","sku":"44843","name":"Marmara Barber Aftershave Cologne #1","location":"Ultra","qty":11,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_488","upc":"8691541001100","asin":"","sku":"44844","name":"Marmara Barber Aftershave Cologne #2","location":"Ultra","qty":11,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_489","upc":"666425503061","asin":"","sku":"58024","name":"Marianna-Superstar 30 Vol Cream Developer","location":"Ultra","qty":29,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_490","upc":"96002001435","asin":"","sku":"30761","name":"Softee Style Gel Super Freeze","location":"Ultra","qty":12,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_491","upc":"666425504020","asin":"","sku":"58031","name":"Marianna-Superstar 40Vol Cream Peroxide Developer","location":"Ultra","qty":10,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_492","upc":"666425503047","asin":"","sku":"58028","name":"Marianna-Superstar 50 Vol Cream Peroxide Developer","location":"Ultra","qty":2,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_493","upc":"666425505027","asin":"","sku":"58035","name":"Marianna-Superstar 50Vol Cream Peroxide Developer","location":"Ultra","qty":2,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_494","upc":"666425503054","asin":"","sku":"58025","name":"Marianna-Superstar 30 Vol Peroxide Cream Developer","location":"Ultra","qty":12,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_495","upc":"666425505010","asin":"","sku":"58037","name":"Marianna-Superstar 50 Vol Cream Peroxide Developer","location":"Ultra","qty":48,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_496","upc":"860012508242","asin":"","sku":"98307","name":"Watch & Sea Beauty Sea This Hydration Refresh & Revive Rehydration Spray","location":"Ultra","qty":48,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_497","upc":"850047309006","asin":"","sku":"61142","name":"Stlo Pomade","location":"Ultra","qty":4,"supplier":"Ultra","status":"low","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_498","upc":"810052721026","asin":"","sku":"45737","name":"Exfoliating Beard Wash","location":"Ultra","qty":18,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_499","upc":"11169144023","asin":"","sku":"31586","name":"DR. J.M.Leans Volcanic Oil Liniment","location":"Ultra","qty":58,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_500","upc":"11509041050","asin":"","sku":"19405","name":"Just 5 Black","location":"Ultra","qty":10,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_501","upc":"11509041319","asin":"","sku":"19407","name":"Just 5 Darkest Brown","location":"Ultra","qty":36,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_502","upc":"32023016362","asin":"","sku":"13325","name":"Bronner Bros Pump it up spritz gold","location":"Ultra","qty":5,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_503","upc":"658302007441","asin":"","sku":"13270","name":"Titan Narrow Wooden Brush Hard","location":"Ultra","qty":18,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_504","upc":"658302077598","asin":"","sku":"13074","name":"Titan Premium Double Sided Wave Brush","location":"Ultra","qty":24,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_505","upc":"862704000416","asin":"","sku":"45904","name":"Nature's Blessings Extra Virgin Coconut Oil 4oz","location":"Ultra","qty":11,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_506","upc":"857169020505","asin":"","sku":"32801","name":"Satin Hair Color Black","location":"Ultra","qty":14,"supplier":"Ultra","status":"in_stock","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]},{"id":"item_507","upc":"850031703478","asin":"","sku":"3529","name":"The Doux BeeGirl 3.4oz Crazy Sexy Curl Honey Setting Form","location":"Ultra","qty":0,"supplier":"Ultra","status":"sold_out","lastEditedBy":"System","lastEditedAt":"2026-03-17T00:00:00Z","history":[]}];
+
+const SEED_USERS = [
+  { id:"u1", name:"Camille", username:"camille", password:"admin123", allowedSuppliers:null,
+    perms:{canView:true,canAddSingle:true,canAddBulk:true,canChangeQty:true,canDelete:true,canManageUsers:true}},
+  { id:"u2", name:"Staff",   username:"staff",   password:"staff123", allowedSuppliers:null,
+    perms:{canView:true,canAddSingle:true,canAddBulk:true,canChangeQty:true,canDelete:false,canManageUsers:false}},
+  { id:"u3", name:"Viewer",  username:"viewer",  password:"view123",  allowedSuppliers:null,
+    perms:{canView:true,canAddSingle:false,canAddBulk:false,canChangeQty:false,canDelete:false,canManageUsers:false}},
+];
+
+const PERM_LIST = [
+  {key:"canView",        label:"View inventory"},
+  {key:"canAddSingle",   label:"Add items (single)"},
+  {key:"canAddBulk",     label:"Add items (bulk upload)"},
+  {key:"canChangeQty",   label:"Edit / change qty"},
+  {key:"canDelete",      label:"Delete items"},
+  {key:"canManageUsers", label:"Manage users"},
+];
+
+const BLANK_PERMS = Object.fromEntries(PERM_LIST.map(p=>[p.key,false]));
+const safePerms   = (u) => (u && u.perms) ? u.perms : {...BLANK_PERMS, canView:true};
+
+const badgeFor = (u) => {
+  if (!u) return {label:"Viewer",color:"#6b7280"};
+  const p = safePerms(u);
+  if (p.canManageUsers) return {label:"Main User",color:"#7c3aed"};
+  const count = PERM_LIST.filter(d=>p[d.key]).length;
+  if (count <= 1)        return {label:"Viewer",  color:"#6b7280"};
+  return                        {label:"Staff",   color:"#0369a1"};
+};
+
+/* ── HELPERS ───────────────────────────────────────────────────── */
+const nowISO  = () => new Date().toISOString();
+const fmtDate = (iso) => {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})
+       + " " + d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});
+};
+const mkId    = () => "i" + Math.random().toString(36).slice(2,9);
+const calcStatus = (q) => q === 0 ? "sold_out" : q < 5 ? "low" : "in_stock";
+const STATUS_STYLE = {
+  in_stock:{label:"In Stock", bg:"#e6f5ee",color:"#2d6a4a"},
+  low:     {label:"Low Stock",bg:"#fdf2e4",color:"#8a5a20"},
+  sold_out:{label:"Sold Out", bg:"#fde8f0",color:"#9b2a5a"},
+};
+
+function exportCSV(rows) {
+  const cols = ["upc","asin","sku","name","location","qty","status","supplier","lastEditedBy","lastEditedAt"];
+  const lines = [cols.join(",")];
+  rows.forEach(r => lines.push(cols.map(c => '"' + String(r[c]||"").replace(/"/g,"\"\"") + '"').join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
+  a.download = "all_products_warehouse_inventory.csv"; a.click();
+}
+
+/* ── STYLES ────────────────────────────────────────────────────── */
+const S = {
+  btnPrimary:{padding:"8px 18px",background:"#e8799a",color:"white",border:"none",borderRadius:8,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"Arial,sans-serif"},
+  btnGhost:  {padding:"8px 18px",background:"#fff8fa",color:"#c95c7a",border:"1.5px solid #f4aabf",borderRadius:8,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"Arial,sans-serif"},
+  btnDanger: {padding:"8px 18px",background:"#fde8f0",color:"#9b2a5a",border:"1.5px solid #e8a0bc",borderRadius:8,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"Arial,sans-serif"},
+  lbl:  {display:"block",fontSize:12,fontWeight:600,color:"#c95c7a",marginBottom:4,marginTop:12},
+  inp:  {width:"100%",padding:"8px 10px",border:"1.5px solid #f4aabf",borderRadius:7,fontSize:13,boxSizing:"border-box",fontFamily:"Arial,sans-serif",background:"#fff8fa",color:"#3a2030"},
+  th:   {padding:"10px 12px",textAlign:"left",fontWeight:600,color:"#7a4a7a",fontSize:12,whiteSpace:"nowrap",borderBottom:"1.5px solid #e8c8e0"},
+  td:   {padding:"9px 12px",color:"#3a2030",borderBottom:"1px solid #ffe4ee"},
+};
+
+/* ── OVERLAY ───────────────────────────────────────────────────── */
+function Overlay({children, onClose, wide}) {
+  useEffect(() => {
+    const fn = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", fn);
+    return () => window.removeEventListener("keydown", fn);
+  }, [onClose]);
+  return (
+    <div onClick={(e)=>{if(e.target===e.currentTarget)onClose();}}
+         style={{position:"fixed",inset:0,background:"rgba(0,0,0,.5)",zIndex:100,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+      <div style={{position:"relative",background:"white",borderRadius:14,padding:28,width:"100%",maxWidth:wide?680:480,maxHeight:"90vh",overflowY:"auto",boxShadow:"0 25px 60px rgba(0,0,0,.3)"}}>
+        <button onClick={onClose} title="Close (Esc)"
+          style={{position:"absolute",top:12,right:12,background:"#ffd6e7",border:"none",borderRadius:"50%",width:30,height:30,fontSize:16,cursor:"pointer",color:"#e8799a",lineHeight:"30px",textAlign:"center"}}
+          onMouseEnter={e=>e.currentTarget.style.background="#e2e8f0"}
+          onMouseLeave={e=>e.currentTarget.style.background="#f1f5f9"}>&#10005;</button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ── LOGIN ─────────────────────────────────────────────────────── */
+function Login({users, onLogin}) {
+  const [un,  setUn]  = useState("camille");
+  const [pw,  setPw]  = useState("admin123");
+  const [err, setErr] = useState("");
+  const submit = (e) => {
+    e.preventDefault();
+    const found = users.find(u => u.username === un.trim().toLowerCase() && u.password === pw);
+    if (found) onLogin(found);
+    else setErr("Incorrect username or password.");
+  };
+  return (
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"linear-gradient(135deg,#e8799a,#c95c7a)"}}>
+      <div style={{background:"white",borderRadius:16,padding:40,width:380,boxShadow:"0 25px 60px rgba(0,0,0,.35)"}}>
+        <div style={{textAlign:"center",marginBottom:24}}>
+          <div style={{fontSize:40,marginBottom:6}}>&#128230;</div>
+          <h1 style={{fontSize:22,fontWeight:700,color:"#e8799a",margin:0}}>All Products Warehouse Inventory</h1>
+          <p style={{color:"#6b7280",fontSize:13,marginTop:4}}>Sign in to continue</p>
+        </div>
+        {err && <div style={{background:"#fee2e2",color:"#991b1b",borderRadius:8,padding:"10px 14px",marginBottom:14,fontSize:13}}>{err}</div>}
+        <form onSubmit={submit}>
+          <label style={S.lbl}>Username</label>
+          <input style={S.inp} value={un} onChange={e=>setUn(e.target.value)} placeholder="Enter username" autoFocus/>
+          <label style={S.lbl}>Password</label>
+          <input style={S.inp} type="password" value={pw} onChange={e=>setPw(e.target.value)} placeholder="Password"/>
+          <button type="submit" style={{...S.btnPrimary,width:"100%",padding:12,fontSize:15,marginTop:16}}>Sign In</button>
+        </form>
+        <div style={{marginTop:20,background:"#ffe4ee",borderRadius:8,padding:12}}>
+          <p style={{fontSize:11,color:"#94a3b8",fontWeight:700,textTransform:"uppercase",letterSpacing:1,marginBottom:8}}>Accounts</p>
+          {users.map(u => {
+            const b = badgeFor(u);
+            return (
+              <div key={u.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"5px 0",borderBottom:"1px solid #f1f5f9"}}>
+                <div>
+                  <span style={{fontWeight:600,fontSize:13,color:"#1e293b"}}>{u.username}</span>
+                  <span style={{fontSize:11,color:"#94a3b8",marginLeft:6}}>({b.label})</span>
+                </div>
+                <button type="button" onClick={()=>{setUn(u.username);setPw(u.password);}}
+                  style={{fontSize:11,background:"#eff6ff",color:"#1e40af",border:"none",borderRadius:6,padding:"3px 9px",cursor:"pointer"}}>
+                  Use
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── ITEM MODAL ────────────────────────────────────────────────── */
+function ItemModal({item, onSave, onClose, userName, suppliers}) {
+  const isEdit = !!(item && item.id);
+  const [f, setF] = useState({
+    upc:      (item && item.upc)      || "",
+    sku:      (item && item.sku)      || "",
+    name:     (item && item.name)     || "",
+    location: (item && item.location) || "",
+    qty:      (item && item.qty  != null) ? item.qty : 0,
+    supplier: (item && item.supplier) || "Manual",
+  });
+  const set = (k,v) => setF(prev => ({...prev,[k]:v}));
+
+  const handleSupplierChange = (val) => {
+    if (val === "__new__") {
+      const n = window.prompt("Enter new supplier name:");
+      if (n && n.trim()) set("supplier", n.trim());
+    } else {
+      set("supplier", val);
+    }
+  };
+
+  const save = () => {
+    if (!f.upc.trim()) { alert("UPC is required."); return; }
+    const qty = parseInt(f.qty) || 0;
+    onSave({
+      ...(item || {}),
+      id:           (item && item.id) || mkId(),
+      upc:          f.upc.trim(),
+      sku:          f.sku.trim(),
+      name:         f.name.trim(),
+      location:     f.location.trim(),
+      qty:          qty,
+      supplier:     f.supplier,
+      status:       calcStatus(qty),
+      lastEditedBy: userName,
+      lastEditedAt: nowISO(),
+      history:      (item && item.history) || [],
+    });
+  };
+
+  const supList = [...new Set(["Manual","Kehe","Ultra","Vendor","Mtz", f.supplier].filter(Boolean))];
+
+  return (
+    <Overlay onClose={onClose}>
+      <h2 style={{fontSize:18,fontWeight:700,color:"#e8799a",marginBottom:18}}>{isEdit?"Edit Item":"Add New Item"}</h2>
+      {[["UPC *","upc"],["ASIN","asin"],["SKU","sku"],["Name","name"],["Location","location"]].map(([lb,k]) => (
+        <div key={k}>
+          <label style={S.lbl}>{lb}</label>
+          <input style={S.inp} value={f[k]} onChange={e=>set(k,e.target.value)} placeholder={lb.replace(" *","")}/>
+        </div>
+      ))}
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+        <div>
+          <label style={S.lbl}>Qty</label>
+          <input style={S.inp} type="number" min={0} value={f.qty} onChange={e=>set("qty",e.target.value)}/>
+        </div>
+        <div>
+          <label style={S.lbl}>Supplier</label>
+          <select style={S.inp} value={f.supplier} onChange={e=>handleSupplierChange(e.target.value)}>
+            {supList.map(s => <option key={s} value={s}>{s}</option>)}
+            <option value="__new__">+ Add new supplier...</option>
+          </select>
+        </div>
+      </div>
+      <div style={{display:"flex",gap:10,marginTop:20,justifyContent:"flex-end"}}>
+        <button onClick={onClose} style={S.btnGhost}>Cancel</button>
+        <button onClick={save}    style={S.btnPrimary}>{isEdit?"Save Changes":"Add Item"}</button>
+      </div>
+    </Overlay>
+  );
+}
+
+/* ── SCAN MODAL ────────────────────────────────────────────────── */
+function ScanModal({items, onAddNew, onClose}) {
+  const [code, setCode] = useState("");
+  const [result, setResult] = useState(null); // {found, item}
+  const lookup = () => {
+    const t = code.trim();
+    if (!t) return;
+    const found = items.find(i => i.upc === t || i.sku === t);
+    setResult({found: !!found, item: found || null, code: t});
+  };
+  return (
+    <Overlay onClose={onClose}>
+      <h2 style={{fontSize:18,fontWeight:700,color:"#e8799a",marginBottom:6}}>Scan Barcode / UPC</h2>
+      <p style={{color:"#6b7280",fontSize:13,marginBottom:16}}>Type or scan a UPC or SKU code</p>
+      <div style={{display:"flex",gap:8}}>
+        <input autoFocus style={{...S.inp,flex:1}} value={code} onChange={e=>setCode(e.target.value)}
+               onKeyDown={e=>{if(e.key==="Enter")lookup();}} placeholder="Scan or type UPC / SKU..."/>
+        <button onClick={lookup} style={S.btnPrimary}>Lookup</button>
+      </div>
+      {result && result.found && (
+        <div style={{marginTop:14,background:"#fff0f5",border:"1.5px solid #86efac",borderRadius:10,padding:14}}>
+          <div style={{fontWeight:700,color:"#c0185a",marginBottom:6}}>Item Found</div>
+          <div style={{fontSize:13,color:"#374151",lineHeight:1.7}}>
+            <b>Name:</b> {result.item.name || "-"}<br/>
+            <b>UPC:</b>  {result.item.upc}  &nbsp; <b>SKU:</b> {result.item.sku || "-"}<br/>
+            <b>Qty:</b>  {result.item.qty}  &nbsp; <b>Location:</b> {result.item.location}
+          </div>
+          <button onClick={onClose} style={{...S.btnPrimary,marginTop:10}}>Done</button>
+        </div>
+      )}
+      {result && !result.found && (
+        <div style={{marginTop:14,background:"#fff7ed",border:"1.5px solid #fcd34d",borderRadius:10,padding:14}}>
+          <div style={{fontWeight:700,color:"#92400e",marginBottom:6}}>Not Found</div>
+          <div style={{fontSize:13,color:"#374151",marginBottom:10}}>"{result.code}" is not in inventory.</div>
+          <button onClick={()=>{onAddNew({upc:result.code});onClose();}} style={S.btnPrimary}>Add as New Item</button>
+        </div>
+      )}
+    </Overlay>
+  );
+}
+
+/* ── BULK MODAL ────────────────────────────────────────────────── */
+function BulkModal({onImport, onClose, userName}) {
+  const [rows,   setRows]   = useState([]);
+  const [error,  setError]  = useState("");
+  const [mode,   setMode]   = useState("add"); // "add" | "replace"
+  const ref = useRef();
+
+  const parseFile = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const text  = ev.target.result;
+        const lines = text.split("\n").filter(l => l.trim());
+        if (lines.length < 2) { setError("File needs a header row and data rows."); return; }
+        const hdrs  = lines[0].split(",").map(h => h.replace(/"/g,"").trim().toLowerCase());
+        if (!hdrs.includes("upc")) { setError("File must have a UPC column."); return; }
+        const parsed = lines.slice(1).map(line => {
+          const vals = line.split(",").map(v => v.replace(/"/g,"").trim());
+          const obj  = {};
+          hdrs.forEach((h,i) => { obj[h] = vals[i] || ""; });
+          const qty = parseInt(obj.qty || obj.units || 0) || 0;
+          return {
+            id: mkId(), upc: obj.upc || "", asin: obj.asin || "", sku: obj.sku || "",
+            name: obj.name || obj.item || "", location: obj.location || "Import",
+            qty: qty, supplier: obj.supplier || obj.source || "Import",
+            status: calcStatus(qty), lastEditedBy: userName, lastEditedAt: nowISO(), history: [],
+          };
+        }).filter(r => r.upc);
+        setRows(parsed); setError("");
+      } catch(ex) { setError("Could not parse file. Please use CSV format."); }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <Overlay onClose={onClose} wide>
+      <h2 style={{fontSize:18,fontWeight:700,color:"#e8799a",marginBottom:6}}>Bulk Upload</h2>
+      <p style={{color:"#8a6a8a",fontSize:13,marginBottom:12}}>CSV file with columns: UPC, ASIN, SKU, Name, Location, Qty, Supplier</p>
+      <div style={{display:"flex",gap:0,marginBottom:14,border:"1.5px solid #f4aabf",borderRadius:8,overflow:"hidden"}}>
+        {[["add","Add to existing","Merge with current inventory — new UPCs added, existing UPCs updated"],
+          ["replace","Replace all data","Delete all current items and load only the uploaded file"]].map(([v,lb,desc])=>(
+          <button key={v} onClick={()=>setMode(v)} style={{flex:1,padding:"10px 12px",border:"none",cursor:"pointer",
+            background:mode===v?"#e8799a":"#fff8fa",color:mode===v?"white":"#c95c7a",fontWeight:mode===v?700:400,
+            fontFamily:"Arial,sans-serif",fontSize:13,textAlign:"left",lineHeight:1.3}}>
+            <div>{lb}</div>
+            <div style={{fontSize:11,opacity:.7,marginTop:2}}>{desc}</div>
+          </button>
+        ))}
+      </div>
+      <div style={{border:"2px dashed #cbd5e1",borderRadius:10,padding:24,textAlign:"center",cursor:"pointer",background:"#ffe4ee"}}
+           onClick={()=>ref.current.click()}>
+        <div style={{fontSize:32,marginBottom:8}}>&#128194;</div>
+        <div style={{fontWeight:600,color:"#475569"}}>Click to select CSV</div>
+        <div style={{fontSize:12,color:"#94a3b8",marginTop:4}}>or drag and drop</div>
+        <input ref={ref} type="file" accept=".csv" style={{display:"none"}} onChange={parseFile}/>
+      </div>
+      {error && <div style={{marginTop:12,background:"#fee2e2",color:"#991b1b",borderRadius:8,padding:"10px 14px",fontSize:13}}>{error}</div>}
+      {rows.length > 0 && (
+        <>
+          <div style={{marginTop:12,background:"#fff0f5",border:"1.5px solid #86efac",borderRadius:8,padding:"10px 14px",fontSize:13,color:"#c0185a"}}>
+            Ready to import <b>{rows.length}</b> items
+          </div>
+          <div style={{maxHeight:200,overflowY:"auto",marginTop:10,border:"1px solid #e2e8f0",borderRadius:8}}>
+            <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+              <thead><tr style={{background:"#f1f5f9"}}>
+                {["UPC","ASIN","SKU","Name","Location","Qty"].map(h=><th key={h} style={S.th}>{h}</th>)}
+              </tr></thead>
+              <tbody>
+                {rows.slice(0,20).map((r,i)=>(
+                  <tr key={i}>
+                    <td style={S.td}>{r.upc}</td><td style={S.td}>{r.asin||"-"}</td><td style={S.td}>{r.sku}</td>
+                    <td style={S.td}>{r.name||"-"}</td><td style={S.td}>{r.location}</td>
+                    <td style={{...S.td,textAlign:"center"}}>{r.qty}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {rows.length > 20 && <p style={{textAlign:"center",color:"#94a3b8",fontSize:12,padding:8}}>...and {rows.length-20} more</p>}
+          </div>
+          <div style={{display:"flex",gap:10,marginTop:14,justifyContent:"flex-end"}}>
+            <button onClick={onClose} style={S.btnGhost}>Cancel</button>
+            <button onClick={()=>{onImport(rows,mode);onClose();}} style={S.btnPrimary}>{mode==="replace"?"Replace All Data":"Add "+rows.length+" Items"}</button>
+          </div>
+        </>
+      )}
+      {rows.length === 0 && <div style={{display:"flex",justifyContent:"flex-end",marginTop:14}}><button onClick={onClose} style={S.btnGhost}>Close</button></div>}
+    </Overlay>
+  );
+}
+
+/* ── HISTORY MODAL ─────────────────────────────────────────────── */
+function HistoryModal({item, onClose}) {
+  return (
+    <Overlay onClose={onClose}>
+      <h2 style={{fontSize:18,fontWeight:700,color:"#e8799a",marginBottom:6}}>Edit History</h2>
+      <p style={{color:"#6b7280",fontSize:13,marginBottom:14}}>{(item && (item.name || item.upc)) || ""}</p>
+      {(!item || !item.history || item.history.length === 0) ? (
+        <p style={{color:"#94a3b8",fontSize:13,textAlign:"center",padding:20}}>No edit history yet.</p>
+      ) : (
+        <div style={{maxHeight:340,overflowY:"auto"}}>
+          {[...item.history].reverse().map((h,i) => (
+            <div key={i} style={{padding:"11px 0",borderBottom:"1px solid #f1f5f9"}}>
+              <div style={{fontSize:12,color:"#94a3b8",marginBottom:3}}>{fmtDate(h.at)} &bull; <b style={{color:"#374151"}}>{h.by}</b></div>
+              <div style={{fontSize:13,color:"#374151"}}>{h.note}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div style={{marginTop:16,textAlign:"right"}}><button onClick={onClose} style={S.btnGhost}>Close</button></div>
+    </Overlay>
+  );
+}
+
+/* ── USERS MODAL ───────────────────────────────────────────────── */
+function UsersModal({users, setUsers, onClose, currentUser}) {
+  const blank = {name:"",username:"",password:"",allowedSuppliers:"",perms:{...BLANK_PERMS,canView:true}};
+  const [form, setForm] = useState(blank);
+  const [editId, setEditId] = useState(null);
+
+  const setF  = (k,v)   => setForm(p => ({...p,[k]:v}));
+  const setPrm = (k,v)  => setForm(p => ({...p,perms:{...p.perms,[k]:v}}));
+
+  const startEdit = (u) => {
+    setEditId(u.id);
+    setForm({
+      name: u.name, username: u.username || "", password: u.password,
+      allowedSuppliers: u.allowedSuppliers ? u.allowedSuppliers.join(",") : "",
+      perms: {...BLANK_PERMS, ...u.perms},
+    });
+  };
+  const cancel = () => { setEditId(null); setForm(blank); };
+
+  const save = () => {
+    if (!form.name || !form.username || !form.password) {
+      alert("Name, username and password are required."); return;
+    }
+    const suppliers = form.allowedSuppliers
+      ? form.allowedSuppliers.split(",").map(s=>s.trim()).filter(Boolean)
+      : null;
+    const data = {name:form.name, username:form.username.toLowerCase().trim(),
+                  password:form.password, allowedSuppliers:suppliers, perms:form.perms};
+    if (editId) {
+      setUsers(u => u.map(x => x.id === editId ? {...x,...data} : x));
+    } else {
+      setUsers(u => [...u, {id:"u"+Date.now(),...data}]);
+    }
+    cancel();
+  };
+
+  return (
+    <Overlay onClose={onClose} wide>
+      <h2 style={{fontSize:18,fontWeight:700,color:"#e8799a",marginBottom:6}}>User Management</h2>
+      <p style={{color:"#6b7280",fontSize:13,marginBottom:16}}>Create usernames and passwords. Set exactly what each user can do.</p>
+
+      <div style={{border:"1px solid #e2e8f0",borderRadius:10,overflow:"hidden",marginBottom:20}}>
+        <table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}>
+          <thead><tr style={{background:"#f1f5f9"}}>
+            {["Name","Username","Permissions","Suppliers",""].map(h=><th key={h} style={S.th}>{h}</th>)}
+          </tr></thead>
+          <tbody>
+            {users.map(u => {
+              const b = badgeFor(u);
+              const p = safePerms(u);
+              const isYou = u.id === currentUser.id;
+              return (
+                <tr key={u.id} style={{background: isYou ? "#eff6ff" : "white"}}>
+                  <td style={S.td}>
+                    <div style={{fontWeight:600}}>{u.name}{isYou?" (you)":""}</div>
+                    <span style={{background:b.color,color:"white",borderRadius:10,padding:"1px 8px",fontSize:10,fontWeight:700}}>{b.label}</span>
+                  </td>
+                  <td style={{...S.td,fontFamily:"monospace",color:"#475569"}}>{u.username}</td>
+                  <td style={S.td}>
+                    <div style={{display:"flex",flexWrap:"wrap",gap:3}}>
+                      {PERM_LIST.map(pd => (
+                        <span key={pd.key} style={{
+                          background: p[pd.key] ? "#dcfce7" : "#f1f5f9",
+                          color:      p[pd.key] ? "#c0185a" : "#9ca3af",
+                          border:     "1px solid " + (p[pd.key] ? "#86efac" : "#e2e8f0"),
+                          borderRadius:6,padding:"2px 6px",fontSize:10,
+                          textDecoration: p[pd.key] ? "none" : "line-through",
+                        }}>{pd.label}</span>
+                      ))}
+                    </div>
+                  </td>
+                  <td style={S.td}>{u.allowedSuppliers ? u.allowedSuppliers.join(", ") : "All"}</td>
+                  <td style={{...S.td,whiteSpace:"nowrap"}}>
+                    <button onClick={()=>startEdit(u)} style={{...S.btnGhost,padding:"4px 10px",fontSize:11}}>Edit</button>
+                    {!isYou &&
+                      <button onClick={()=>setUsers(us=>us.filter(x=>x.id!==u.id))}
+                              style={{...S.btnDanger,padding:"4px 10px",fontSize:11,marginLeft:6}}>Remove</button>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div style={{background:"#ffe4ee",border:"1.5px solid #e2e8f0",borderRadius:10,padding:16}}>
+        <h3 style={{fontSize:14,fontWeight:700,color:"#e8799a",marginBottom:12}}>{editId?"Edit User":"Add New User"}</h3>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+          <div>
+            <label style={S.lbl}>Full Name</label>
+            <input style={S.inp} value={form.name} onChange={e=>setF("name",e.target.value)} placeholder="e.g. John Smith"/>
+          </div>
+          <div>
+            <label style={S.lbl}>Username</label>
+            <input style={S.inp} value={form.username} onChange={e=>setF("username",e.target.value.toLowerCase().split(" ").join(""))} placeholder="e.g. jsmith"/>
+          </div>
+          <div>
+            <label style={S.lbl}>Password</label>
+            <input style={S.inp} type="text" value={form.password} onChange={e=>setF("password",e.target.value)} placeholder="Create a password"/>
+          </div>
+          <div>
+            <label style={S.lbl}>Allowed Suppliers (blank = all)</label>
+            <input style={S.inp} value={form.allowedSuppliers} onChange={e=>setF("allowedSuppliers",e.target.value)} placeholder="e.g. Kehe, Ultra"/>
+          </div>
+        </div>
+
+        <div style={{marginTop:14}}>
+          <label style={{...S.lbl,marginTop:0,marginBottom:8}}>Permissions</label>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",border:"1.5px solid #e2e8f0",borderRadius:8,overflow:"hidden"}}>
+            {PERM_LIST.map((pd,i) => (
+              <label key={pd.key} style={{
+                display:"flex",alignItems:"center",gap:10,padding:"10px 14px",cursor:"pointer",
+                background: form.perms[pd.key] ? "#fff0f5" : "white",
+                borderBottom: i < PERM_LIST.length - 2 ? "1px solid #f1f5f9" : "none",
+                borderRight:  i % 2 === 0 ? "1px solid #f1f5f9" : "none",
+              }}>
+                <input type="checkbox" checked={!!form.perms[pd.key]} onChange={e=>setPrm(pd.key,e.target.checked)}
+                       style={{width:16,height:16,accentColor:"#e8799a",cursor:"pointer"}}/>
+                <span style={{fontSize:13,color:form.perms[pd.key]?"#c0185a":"#374151",fontWeight:form.perms[pd.key]?600:400}}>
+                  {pd.label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div style={{display:"flex",gap:10,marginTop:14,justifyContent:"flex-end"}}>
+          {editId && <button onClick={cancel} style={S.btnGhost}>Cancel</button>}
+          <button onClick={save} style={S.btnPrimary}>{editId?"Update User":"Add User"}</button>
+        </div>
+      </div>
+    </Overlay>
+  );
+}
+
+/* ── MAIN APP ──────────────────────────────────────────────────── */
+function App() {
+  const [users, setUsers] = useState(() => {
+    try { const s = localStorage.getItem('apwi_users'); return s ? JSON.parse(s) : SEED_USERS; }
+    catch { return SEED_USERS; }
+  });
+  const [currentUser, setCurrentUser] = useState(null);
+  const [items, setItems] = useState(() => {
+    try { const s = localStorage.getItem('apwi_items'); return s ? JSON.parse(s) : SEED_ITEMS; }
+    catch { return SEED_ITEMS; }
+  });
+  const [search,      setSearch]      = useState("");
+  const [filterSup,   setFilterSup]   = useState("All");
+  const [filterStat,  setFilterStat]  = useState("All");
+  const [sortKey,     setSortKey]     = useState("name");
+  const [sortDir,     setSortDir]     = useState("asc");
+  const [page,        setPage]        = useState(1);
+  const [modal,       setModal]       = useState(null);
+  const [activeItem,  setActiveItem]  = useState(null);
+  const [editQtyMap,  setEditQtyMap]  = useState({});
+  const [statFilter,  setStatFilter]  = useState(null); // "in_stock"|"low"|"sold_out"|"total"
+
+  // Persist users and items to localStorage
+  useEffect(() => { try { localStorage.setItem('apwi_users', JSON.stringify(users)); } catch{} }, [users]);
+  useEffect(() => { try { localStorage.setItem('apwi_items', JSON.stringify(items)); } catch{} }, [items]);
+  const PAGE = 50;
+
+  // ALL hooks must run before early return
+  const p = currentUser ? safePerms(currentUser) : {...BLANK_PERMS, canView:true};
+
+  const visible = useMemo(() => {
+    if (!currentUser) return [];
+    let list = items;
+    if (currentUser.allowedSuppliers) list = list.filter(i => currentUser.allowedSuppliers.includes(i.supplier));
+    return list;
+  }, [items, currentUser]);
+
+  const filtered = useMemo(() => {
+    let list = visible;
+    if (filterSup !== "All")  list = list.filter(i => i.supplier === filterSup);
+    if (filterStat !== "All") list = list.filter(i => i.status   === filterStat);
+    if (statFilter === "in_stock" || statFilter === "low" || statFilter === "sold_out")
+      list = list.filter(i => i.status === statFilter);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter(i =>
+        (i.upc      && i.upc.toLowerCase().includes(q)) ||
+        (i.asin     && i.asin.toLowerCase().includes(q)) ||
+        (i.sku      && i.sku.toLowerCase().includes(q)) ||
+        (i.name     && i.name.toLowerCase().includes(q)) ||
+        (i.location && i.location.toLowerCase().includes(q))
+      );
+    }
+    return [...list].sort((a,b) => {
+      const av = sortKey === "qty" ? Number(a[sortKey]||0) : String(a[sortKey]||"").toLowerCase();
+      const bv = sortKey === "qty" ? Number(b[sortKey]||0) : String(b[sortKey]||"").toLowerCase();
+      return sortDir === "asc" ? (av > bv ? 1 : av < bv ? -1 : 0) : (av < bv ? 1 : av > bv ? -1 : 0);
+    });
+  }, [visible, filterSup, filterStat, search, sortKey, sortDir]);
+
+  const paged      = filtered.slice((page-1)*PAGE, page*PAGE);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE));
+
+  const stats = useMemo(() => ({
+    total:   visible.length,
+    in_stock: visible.filter(i=>i.status==="in_stock").length,
+    low:      visible.filter(i=>i.status==="low").length,
+    sold_out: visible.filter(i=>i.status==="sold_out").length,
+    units:    visible.reduce((s,i)=>s+i.qty,0),
+  }), [visible]);
+
+  const suppliers = useMemo(() => ["All", ...new Set(visible.map(i=>i.supplier))], [visible]);
+
+  const saveItem = useCallback((newItem) => {
+    const note = (newItem.id && items.find(i=>i.id===newItem.id)) ? "Item updated" : "Item added";
+    setItems(prev => {
+      const exists = prev.find(i => i.id === newItem.id);
+      const withHistory = {...newItem, history:[...(newItem.history||[]),{at:nowISO(),by:newItem.lastEditedBy,note}]};
+      return exists ? prev.map(i => i.id===newItem.id ? withHistory : i) : [...prev, withHistory];
+    });
+    setModal(null); setActiveItem(null);
+  }, [items]);
+
+  const setQty = useCallback((item, val) => {
+    const qty = parseInt(val);
+    if (isNaN(qty) || qty === item.qty) return;
+    const note = qty === 0 ? "Marked as sold out" : "Qty changed from " + item.qty + " to " + qty;
+    setItems(prev => prev.map(i => i.id !== item.id ? i : {
+      ...i, qty, status:calcStatus(qty),
+      lastEditedBy: currentUser.name, lastEditedAt: nowISO(),
+      history: [...(i.history||[]), {at:nowISO(),by:currentUser.name,note}],
+    }));
+    setEditQtyMap(m => ({...m,[item.id]:undefined}));
+  }, [currentUser]);
+
+  const markSoldOut = useCallback((item) => {
+    setItems(prev => prev.map(i => i.id !== item.id ? i : {
+      ...i, qty:0, status:"sold_out",
+      lastEditedBy:currentUser.name, lastEditedAt:nowISO(),
+      history:[...(i.history||[]),{at:nowISO(),by:currentUser.name,note:"Marked as sold out"}],
+    }));
+  }, [currentUser]);
+
+  const deleteItem = useCallback((id) => {
+    if (!window.confirm("Delete this item?")) return;
+    setItems(prev => prev.filter(i => i.id !== id));
+  }, []);
+
+  const importItems = useCallback((rows, mode) => {
+    setItems(prev => {
+      if (mode === "replace") {
+        return rows.map(r => ({...r, history:[{at:nowISO(),by:r.lastEditedBy,note:"Imported (replace all)"}]}));
+      }
+      let next = [...prev];
+      rows.forEach(r => {
+        const idx = next.findIndex(i => i.upc === r.upc);
+        const entry = {...r, history:[...(idx>=0?next[idx].history:[]),{at:nowISO(),by:r.lastEditedBy,note:"Bulk import (add)"}]};
+        if (idx >= 0) next[idx] = {...next[idx],...entry};
+        else next.push(entry);
+      });
+      return next;
+    });
+  }, []);
+
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir(d => d==="asc"?"desc":"asc");
+    else { setSortKey(key); setSortDir("asc"); }
+    setPage(1);
+  };
+  const sortArrow = (key) => sortKey === key ? (sortDir==="asc"?" ▲":" ▼") : "";
+
+  // Early return AFTER all hooks
+  if (!currentUser) return <Login users={users} onLogin={u=>setCurrentUser(u)}/>;
+
+  const badge = badgeFor(currentUser);
+
+  return (
+    <div style={{fontFamily:"Arial,Helvetica,sans-serif",background:"#fff0f5",minHeight:"100vh"}}>
+
+      {/* NAV */}
+      <div style={{background:"#e8799a",color:"white",padding:"0 20px",display:"flex",alignItems:"center",justifyContent:"space-between",height:54,boxShadow:"0 3px 12px rgba(107,48,96,.35)"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <span style={{fontSize:20}}>&#128230;</span>
+          <span style={{fontWeight:700,fontSize:16}}>All Products Warehouse Inventory</span>
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:12}}>
+          <span style={{fontSize:13,opacity:.8}}>&#128100; {currentUser.username}</span>
+          <span style={{background:badge.color,color:"white",borderRadius:12,padding:"2px 10px",fontSize:11,fontWeight:700}}>{badge.label}</span>
+          {p.canManageUsers &&
+            <button onClick={()=>setModal("users")}
+              style={{...S.btnGhost,padding:"5px 12px",fontSize:12,background:"rgba(255,255,255,.12)",color:"white",border:"1px solid rgba(255,255,255,.25)"}}>
+              Users
+            </button>}
+          <button onClick={()=>setCurrentUser(null)}
+            style={{...S.btnGhost,padding:"5px 12px",fontSize:12,background:"rgba(255,255,255,.12)",color:"white",border:"1px solid rgba(255,255,255,.25)"}}>
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <div style={{maxWidth:1400,margin:"0 auto",padding:"18px 14px"}}>
+
+        {/* STATS */}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:10,marginBottom:18}}>
+          {[
+            {label:"Total SKUs",  val:stats.total,    icon:"&#127991;", bg:"#f8eef8",bd:"#d4a8d4",c:"#7a3a8a", key:null,      tip:"Show all items"},
+            {label:"In Stock",    val:stats.in_stock, icon:"&#127807;", bg:"#e8f5ee",bd:"#9fd4b5",c:"#2d6a4a", key:"in_stock", tip:"Show in-stock items"},
+            {label:"Low Stock",   val:stats.low,      icon:"&#9888;",   bg:"#fdf2e4",bd:"#e8c09a",c:"#8a5a20", key:"low",      tip:"Show low-stock items"},
+            {label:"Sold Out",    val:stats.sold_out, icon:"&#128683;", bg:"#fde8f0",bd:"#e8a0bc",c:"#9b2a5a", key:"sold_out", tip:"Show sold-out items"},
+            {label:"Total Units", val:stats.units,    icon:"&#128202;", bg:"#eaf0f8",bd:"#a8c0dc",c:"#3a5a8a", key:null,       tip:""},
+          ].map(s => {
+            const isActive = statFilter === s.key && s.key !== null;
+            return (
+              <div key={s.label}
+                   className={"stat-card" + (isActive?" active":"")}
+                   title={s.tip}
+                   onClick={()=>{ if(s.key){ setStatFilter(statFilter===s.key?null:s.key); setPage(1); setFilterStat("All"); } }}
+                   style={{background:s.bg,border:"1.5px solid "+(isActive?s.c:s.bd),borderRadius:12,padding:"13px 14px",
+                           userSelect:"none",position:"relative",cursor:s.key?"pointer":"default"}}>
+                <div style={{fontSize:20,marginBottom:3}} dangerouslySetInnerHTML={{__html:s.icon}}/>
+                <div style={{fontSize:22,fontWeight:700,color:s.c}}>{s.val.toLocaleString()}</div>
+                <div style={{fontSize:12,color:"#8a6a8a",fontWeight:500}}>{s.label}</div>
+                {s.key && <div style={{position:"absolute",top:8,right:10,fontSize:10,color:s.c,opacity:.6}}>&#9660;</div>}
+                {isActive && <div style={{position:"absolute",bottom:6,right:8,fontSize:9,color:s.c,fontWeight:700}}>ACTIVE</div>}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* TOOLBAR */}
+        <div style={{background:"#fff8fa",borderRadius:12,padding:14,marginBottom:14,boxShadow:"0 1px 6px rgba(160,60,120,.08)",border:"1px solid #eedde8",display:"flex",flexWrap:"wrap",gap:8,alignItems:"center"}}>
+          <input value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}} placeholder="Search name, UPC, ASIN, SKU, location..."
+            style={{...S.inp,flex:"1 1 240px",margin:0}}/>
+          <select value={filterSup} onChange={e=>{setFilterSup(e.target.value);setPage(1);}} style={{...S.inp,width:"auto",margin:0}}>
+            {suppliers.map(s=><option key={s} value={s}>{s==="All"?"All Suppliers":s}</option>)}
+          </select>
+          <select value={filterStat} onChange={e=>{setFilterStat(e.target.value);setStatFilter(null);setPage(1);}} style={{...S.inp,width:"auto",margin:0}}>
+            <option value="All">All Status</option>
+            <option value="in_stock">In Stock</option>
+            <option value="low">Low Stock</option>
+            <option value="sold_out">Sold Out</option>
+          </select>
+          <div style={{display:"flex",gap:6,marginLeft:"auto",flexWrap:"wrap"}}>
+            {p.canAddSingle && <>
+              <button onClick={()=>setModal("scan")}   style={S.btnGhost}>&#128247; Scan</button>
+              <button onClick={()=>{setActiveItem(null);setModal("add");}} style={S.btnPrimary}>+ Add Item</button>
+            </>}
+            {p.canAddBulk &&
+              <button onClick={()=>setModal("bulk")}   style={S.btnGhost}>&#8679; Import</button>}
+            <button onClick={()=>exportCSV(filtered)}  style={S.btnGhost}>&#8681; Export CSV</button>
+          </div>
+        </div>
+
+        {/* COUNT */}
+        <div style={{fontSize:12,color:"#6b7280",marginBottom:8}}>
+          Showing {Math.min((page-1)*PAGE+1, filtered.length)}&#8211;{Math.min(page*PAGE, filtered.length)} of {filtered.length.toLocaleString()} items
+        </div>
+
+        {/* TABLE */}
+        <div style={{background:"#fff8fa",borderRadius:12,boxShadow:"0 1px 6px rgba(160,60,120,.08)",overflowX:"auto",border:"1px solid #eedde8"}}>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}>
+            <thead>
+              <tr style={{background:"#ffe4ee"}}>
+                {[["name","Name"],["upc","UPC"],["asin","ASIN"],["sku","SKU"],["location","Location"],["qty","Qty"],["status","Status"],["supplier","Supplier"],["lastEditedBy","Last Edit"],["_actions",""]].map(([k,lb]) => (
+                  <th key={k} style={{...S.th,cursor:k!=="_actions"?"pointer":"default"}} onClick={()=>k!=="_actions"&&toggleSort(k)}>
+                    {lb}{sortArrow(k)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {paged.length === 0 && (
+                <tr><td colSpan={9} style={{textAlign:"center",padding:40,color:"#94a3b8"}}>No items found.</td></tr>
+              )}
+              {paged.map((item, idx) => {
+                const ss = STATUS_STYLE[item.status] || STATUS_STYLE.in_stock;
+                const draft = editQtyMap[item.id];
+                const bg = idx%2===0 ? "#fff8fa" : "#fff0f5";
+                return (
+                  <tr key={item.id} style={{background:bg}}
+                      onMouseEnter={e=>e.currentTarget.style.background="#ffd6e7"}
+                      onMouseLeave={e=>e.currentTarget.style.background=bg}>
+                    <td style={{...S.td,fontWeight:500,maxWidth:220,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+                      {item.name || <span style={{color:"#94a3b8",fontStyle:"italic"}}>-</span>}
+                    </td>
+                    <td style={{...S.td,fontFamily:"monospace",fontSize:12,color:"#475569"}}>{item.upc}</td>
+                    <td style={{...S.td,fontFamily:"monospace",fontSize:12,color:"#475569"}}>{item.asin||<span style={{color:"#d1d5db"}}>-</span>}</td>
+                    <td style={S.td}>{item.sku || <span style={{color:"#d1d5db"}}>-</span>}</td>
+                    <td style={S.td}>
+                      <span style={{background:"#f1f5f9",borderRadius:6,padding:"2px 7px",fontSize:12}}>{item.location}</span>
+                    </td>
+                    <td style={{...S.td,textAlign:"center"}}>
+                      {p.canChangeQty ? (
+                        <input type="number" min={0}
+                          value={draft !== undefined ? draft : item.qty}
+                          onChange={e=>setEditQtyMap(m=>({...m,[item.id]:e.target.value}))}
+                          onBlur={e=>{if(draft!==undefined)setQty(item,e.target.value);}}
+                          onKeyDown={e=>{if(e.key==="Enter"&&draft!==undefined)setQty(item,draft);}}
+                          style={{width:58,textAlign:"center",border:"1.5px solid #e2e8f0",borderRadius:6,padding:"4px",fontSize:13,fontWeight:600}}/>
+                      ) : (
+                        <span style={{fontWeight:600}}>{item.qty}</span>
+                      )}
+                    </td>
+                    <td style={S.td}>
+                      <span style={{background:ss.bg,color:ss.color,borderRadius:12,padding:"3px 8px",fontSize:11,fontWeight:600,whiteSpace:"nowrap"}}>{ss.label}</span>
+                    </td>
+                    <td style={{...S.td,fontSize:12,color:"#6b7280"}}>{item.supplier}</td>
+                    <td style={S.td}>
+                      <div style={{fontSize:11,fontWeight:600,color:"#374151"}}>{item.lastEditedBy}</div>
+                      <div style={{fontSize:11,color:"#94a3b8"}}>{fmtDate(item.lastEditedAt)}</div>
+                      <button onClick={()=>{setActiveItem(item);setModal("history");}}
+                        style={{background:"none",border:"none",color:"#3b82f6",cursor:"pointer",fontSize:11,padding:0,marginTop:2}}>
+                        history
+                      </button>
+                    </td>
+                    <td style={{...S.td,whiteSpace:"nowrap"}}>
+                      {p.canAddSingle &&
+                        <button onClick={()=>{setActiveItem(item);setModal("edit");}} title="Edit"
+                          style={{background:"none",border:"none",cursor:"pointer",fontSize:15,padding:"0 3px"}}>&#9999;&#65039;</button>}
+                      {p.canChangeQty &&
+                        <button onClick={()=>markSoldOut(item)} title="Mark Sold Out" disabled={item.status==="sold_out"}
+                          style={{background:"none",border:"none",cursor:"pointer",fontSize:15,padding:"0 3px",opacity:item.status==="sold_out"?.3:1}}>&#128683;</button>}
+                      {p.canDelete &&
+                        <button onClick={()=>deleteItem(item.id)} title="Delete"
+                          style={{background:"none",border:"none",cursor:"pointer",fontSize:15,padding:"0 3px"}}>&#128465;&#65039;</button>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* PAGINATION */}
+        {totalPages > 1 && (
+          <div style={{display:"flex",justifyContent:"center",alignItems:"center",gap:6,marginTop:14}}>
+            <button onClick={()=>setPage(p=>Math.max(1,p-1))} disabled={page===1}
+              style={{...S.btnGhost,padding:"6px 14px",opacity:page===1?.4:1}}>Prev</button>
+            {Array.from({length:Math.min(7,totalPages)},(_,i)=>{
+              const pg = totalPages<=7 ? i+1 : page<=4 ? i+1 : page>=totalPages-3 ? totalPages-6+i : page-3+i;
+              return <button key={pg} onClick={()=>setPage(pg)}
+                style={{...S.btnGhost,padding:"6px 12px",minWidth:36,background:pg===page?"#e8799a":"white",color:pg===page?"white":"#374151"}}>{pg}</button>;
+            })}
+            <button onClick={()=>setPage(p=>Math.min(totalPages,p+1))} disabled={page===totalPages}
+              style={{...S.btnGhost,padding:"6px 14px",opacity:page===totalPages?.4:1}}>Next</button>
+          </div>
+        )}
+      </div>
+
+      {/* MODALS */}
+      {(modal==="add"||modal==="edit") && p.canAddSingle &&
+        <ItemModal item={modal==="edit"?activeItem:null} onSave={saveItem} onClose={()=>{setModal(null);setActiveItem(null);}}
+          userName={currentUser.name} suppliers={suppliers}/>}
+      {modal==="scan"    && p.canAddSingle &&
+        <ScanModal items={items} onAddNew={(pre)=>{setActiveItem(pre);setModal("add");}} onClose={()=>setModal(null)}/>}
+      {modal==="bulk"    && p.canAddBulk &&
+        <BulkModal onImport={importItems} onClose={()=>setModal(null)} userName={currentUser.name}/>}
+      {modal==="history" &&
+        <HistoryModal item={activeItem} onClose={()=>{setModal(null);setActiveItem(null);}}/>}
+      {modal==="users"   && p.canManageUsers &&
+        <UsersModal users={users} setUsers={setUsers} onClose={()=>setModal(null)} currentUser={currentUser}/>}
+    </div>
+  );
+}
+
+const _root = ReactDOM.createRoot(document.getElementById("root"));
+_root.render(<App/>);
+</script>
+
+<script>
+(function(){
+  var obs = new MutationObserver(function(){
+    var r = document.getElementById("root");
+    if(r && r.children.length > 0){
+      var l = document.getElementById("loader");
+      if(l){ l.classList.add("hide"); setTimeout(function(){l.remove();},500); }
+      obs.disconnect();
+    }
+  });
+  obs.observe(document.getElementById("root"),{childList:true,subtree:true});
+})();
+</script>
+</body>
+</html>
